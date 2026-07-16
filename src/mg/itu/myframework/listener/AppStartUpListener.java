@@ -1,64 +1,56 @@
 package mg.itu.myframework.listener;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
-import mg.itu.myframework.annotation.Controller;
-import mg.itu.myframework.util.ClassUtil;
-import mg.itu.myframework.util.MethodClassMapping;
-import mg.itu.myframework.util.UrlMethod;
+import mg.itu.myframework.registry.RouteRegistry;
+import mg.itu.myframework.scanner.FinderAnnotation;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @WebListener
 public class AppStartUpListener implements ServletContextListener {
 
-    private final List<String> listController = new ArrayList<>();
-    private final Map<UrlMethod, MethodClassMapping> listUrlMapping = new HashMap<>();
+    public static final String ROUTE_REGISTRY_ATTRIBUTE = "myframework.routeRegistry";
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
 
         try {
-
-            String packageName = sce.getServletContext().getInitParameter("packageNames");
-
-            if (packageName == null || packageName.trim().isEmpty()) {
-                throw new RuntimeException(
-                        "Le context-param 'packageNames' est introuvable dans web.xml.");
+            String configuredPackages = sce.getServletContext().getInitParameter("basePackage");
+            if (configuredPackages == null || configuredPackages.trim().isEmpty()) {
+                configuredPackages = sce.getServletContext().getInitParameter("packageNames");
             }
 
-            List<String> packageNames = List.of(packageName.split(";"));
-
-            System.out.println("Packages scannés : " + packageNames);
-
-            List<Class<?>> controllers = ClassUtil.getClassesWithAnnotation(
-                    packageNames,
-                    listUrlMapping,
-                    Controller.class);
-
-            for (Class<?> controller : controllers) {
-                listController.add(controller.getName());
-                System.out.println("Controller trouvé : " + controller.getName());
+            if (configuredPackages == null || configuredPackages.trim().isEmpty()) {
+                throw new IllegalStateException("Le context-param 'basePackage' (ou 'packageNames') est introuvable dans web.xml.");
             }
 
-            sce.getServletContext().setAttribute("listController", listController);
-            sce.getServletContext().setAttribute("listUrlMapping", listUrlMapping);
+            List<String> basePackages = parsePackages(configuredPackages);
+            RouteRegistry routeRegistry = FinderAnnotation.buildRegistry(basePackages);
 
-            System.out.println("Application initialisée avec succès.");
-
-        } catch (Throwable e) {
-            System.err.println("Erreur lors de l'initialisation de l'application :");
-            e.printStackTrace();
+            sce.getServletContext().setAttribute(ROUTE_REGISTRY_ATTRIBUTE, routeRegistry);
+            sce.getServletContext().log("Framework initialise. Routes detectees: " + routeRegistry.size());
+        } catch (Exception e) {
+            sce.getServletContext().log("Erreur lors de l'initialisation du framework.", e);
             throw new RuntimeException(e);
         }
     }
 
+    private List<String> parsePackages(String configuredPackages) {
+        String[] raw = configuredPackages.split("[;,]");
+        List<String> values = new ArrayList<>();
+        for (String item : raw) {
+            if (item != null && !item.trim().isEmpty()) {
+                values.add(item.trim());
+            }
+        }
+        return values;
+    }
+
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
-        System.out.println("Application arrêtée !");
+        sce.getServletContext().removeAttribute(ROUTE_REGISTRY_ATTRIBUTE);
     }
 }

@@ -4,28 +4,32 @@ import java.lang.reflect.Method;
 import java.util.Objects;
 
 public class UrlMethod {
-    private String url;
-    private String method;
+    private final String url;
+    private final String httpMethod;
+    private final Class<?> controllerClass;
+    private final Method targetMethod;
 
-    public UrlMethod(String url, String method) {
+    public UrlMethod(String url, String httpMethod, Class<?> controllerClass, Method targetMethod) {
         this.url = url;
-        this.method = method;
+        this.httpMethod = httpMethod;
+        this.controllerClass = controllerClass;
+        this.targetMethod = targetMethod;
     }
 
     public String getUrl() {
         return url;
     }
 
-    public void setUrl(String url) {
-        this.url = url;
+    public String getHttpMethod() {
+        return httpMethod;
     }
 
-    public String getMethod() {
-        return method;
+    public Class<?> getControllerClass() {
+        return controllerClass;
     }
 
-    public void setMethod(String method) {
-        this.method = method;
+    public Method getTargetMethod() {
+        return targetMethod;
     }
 
     @Override
@@ -33,14 +37,12 @@ public class UrlMethod {
         if (this == obj) return true;
         if (obj == null || getClass() != obj.getClass()) return false;
 
-        UrlMethod urlMethod = (UrlMethod) obj;
-
-        return url.equals(urlMethod.url) && method.equals(urlMethod.method);
+        UrlMethod that = (UrlMethod) obj;
+        return Objects.equals(url, that.url) && Objects.equals(httpMethod, that.httpMethod);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(url , method);
+        return Objects.hash(url, httpMethod);
     }
-    
 }
