@@ -1,4 +1,4 @@
-package mg.itu.myframework.util;
+package mg.itu.myframework.model;
 
 import java.lang.reflect.Method;
 
